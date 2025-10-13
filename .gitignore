@@ -1,0 +1,25 @@
+# Arquivos de log
+logs
+*.log
+npm-debug.log*
+
+# Dependências (ESSENCIAL!)
+# Nunca envie a pasta node_modules
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+
+# Arquivos de build do React (produção)
+frontend/build/
+
+# Arquivos de ambiente (SEGURANÇA!)
+# Contém senhas e chaves de API
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Arquivos do sistema operacional
+.DS_Store
+Thumbs.db
