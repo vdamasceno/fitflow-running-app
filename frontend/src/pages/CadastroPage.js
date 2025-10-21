@@ -1,17 +1,21 @@
 // frontend/src/pages/CadastroPage.js
 import React, { useState } from 'react';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
+
+// --- IMPORTAÇÕES DO MUI ---
+import { 
+    Button, TextField, Typography, Container, Box, 
+    Select, MenuItem, InputLabel, FormControl 
+} from '@mui/material';
+// --------------------------
 
 function CadastroPage() {
   const [formData, setFormData] = useState({
-    nome: '',
-    email: '',
-    whatsapp: '',
-    experiencia: 'iniciante',
-    senha: '',
-    dataNascimento: '',
-    sexo: ''
+    nome: '', email: '', whatsapp: '', experiencia: 'iniciante',
+    senha: '', dataNascimento: '', sexo: ''
   });
+  const navigate = useNavigate();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -21,67 +25,82 @@ function CadastroPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const response = await axios.post('http://localhost:3000/api/usuarios/registrar', formData);
-      alert(response.data.message);
-      // Limpa o formulário após o sucesso
-      setFormData({
-        nome: '', email: '', whatsapp: '', experiencia: 'iniciante',
-        senha: '', dataNascimento: '', sexo: ''
-      });
+      await axios.post('http://localhost:3000/api/usuarios/registrar', formData);
+      alert('Cadastro realizado com sucesso! Por favor, faça o login.');
+      navigate('/login'); // Redireciona para o login após o sucesso
     } catch (error) {
       console.error("Erro ao cadastrar usuário:", error);
-      alert("Houve um erro ao tentar cadastrar. Tente novamente.");
+      alert(error.response?.data?.message || "Houve um erro ao tentar cadastrar.");
     }
   };
 
   return (
-    <div>
-      <h1>Cadastro de Usuário - FitFlow</h1>
-      <form onSubmit={handleSubmit}>
-        {/* --- CAMPOS ANTIGOS RESTAURADOS --- */}
-        <div>
-          <label>Nome Completo:</label>
-          <input type="text" name="nome" value={formData.nome} onChange={handleChange} required />
-        </div>
-        <div>
-          <label>Email:</label>
-          <input type="email" name="email" value={formData.email} onChange={handleChange} required />
-        </div>
-        <div>
-          <label>WhatsApp:</label>
-          <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleChange} required />
-        </div>
-        <div>
-          <label>Nível de Experiência:</label>
-          <select name="experiencia" value={formData.experiencia} onChange={handleChange}>
-            <option value="iniciante">Iniciante</option>
-            <option value="intermediario">Intermediário</option>
-            <option value="avancado">Avançado</option>
-            <option value="atleta">Atleta</option>
-          </select>
-        </div>
-        {/* ---------------------------------- */}
+    <Container component="main" maxWidth="xs">
+      <Box sx={{ marginTop: 8, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <Typography component="h1" variant="h5">
+          Cadastro de Usuário
+        </Typography>
         
-        {/* --- CAMPOS NOVOS --- */}
-        <div>
-          <label>Data de Nascimento:</label>
-          <input type="date" name="dataNascimento" value={formData.dataNascimento} onChange={handleChange} />
-        </div>
-        <div>
-          <label>Sexo:</label>
-          <select name="sexo" value={formData.sexo} onChange={handleChange}>
-            <option value="">Selecione...</option>
-            <option value="masculino">Masculino</option>
-            <option value="feminino">Feminino</option>
-          </select>
-        </div>
-        <div>
-          <label>Senha:</label>
-          <input type="password" name="senha" value={formData.senha} onChange={handleChange} required />
-        </div>
-        <button type="submit">Cadastrar</button>
-      </form>
-    </div>
+        <Box component="form" onSubmit={handleSubmit} noValidate sx={{ mt: 3 }}>
+          <TextField
+            margin="normal" required fullWidth id="nome"
+            label="Nome Completo" name="nome" value={formData.nome}
+            onChange={handleChange} autoFocus
+          />
+          <TextField
+            margin="normal" required fullWidth id="email"
+            label="Endereço de Email" name="email" value={formData.email}
+            onChange={handleChange}
+          />
+          <TextField
+            margin="normal" required fullWidth id="whatsapp"
+            label="WhatsApp" name="whatsapp" value={formData.whatsapp}
+            onChange={handleChange}
+          />
+          {/* Para o campo de data, usamos InputLabelProps para o label não sobrepor o placeholder */}
+          <TextField
+            margin="normal" fullWidth id="dataNascimento"
+            label="Data de Nascimento" name="dataNascimento" type="date"
+            value={formData.dataNascimento} onChange={handleChange}
+            InputLabelProps={{ shrink: true }}
+          />
+          {/* O FormControl é necessário para agrupar o Label e o Select */}
+          <FormControl fullWidth margin="normal">
+            <InputLabel id="sexo-label">Sexo</InputLabel>
+            <Select
+              labelId="sexo-label" id="sexo" name="sexo"
+              value={formData.sexo} label="Sexo" onChange={handleChange}
+            >
+              <MenuItem value="masculino">Masculino</MenuItem>
+              <MenuItem value="feminino">Feminino</MenuItem>
+            </Select>
+          </FormControl>
+          <FormControl fullWidth margin="normal">
+            <InputLabel id="experiencia-label">Nível de Experiência</InputLabel>
+            <Select
+              labelId="experiencia-label" id="experiencia" name="experiencia"
+              value={formData.experiencia} label="Nível de Experiência" onChange={handleChange}
+            >
+              <MenuItem value="iniciante">Iniciante</MenuItem>
+              <MenuItem value="intermediario">Intermediário</MenuItem>
+              <MenuItem value="avancado">Avançado</MenuItem>
+              <MenuItem value="atleta">Atleta</MenuItem>
+            </Select>
+          </FormControl>
+          <TextField
+            margin="normal" required fullWidth name="senha"
+            label="Senha" type="password" id="password"
+            value={formData.senha} onChange={handleChange}
+          />
+          <Button
+            type="submit" fullWidth variant="contained"
+            sx={{ mt: 3, mb: 2 }}
+          >
+            Cadastrar
+          </Button>
+        </Box>
+      </Box>
+    </Container>
   );
 }
 

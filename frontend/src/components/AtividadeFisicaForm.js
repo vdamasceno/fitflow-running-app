@@ -1,14 +1,13 @@
 // frontend/src/components/AtividadeFisicaForm.js
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import {
+    Box, Button, TextField, Typography, CircularProgress, Alert
+} from '@mui/material';
 
-// Objeto auxiliar para traduzir a classificação numérica para texto
 const CLASSIFICACAO_TEXTO = {
-  1: 'Sedentário(a)',
-  2: 'Pouco Ativo(a)',
-  3: 'Ativo(a)',
-  4: 'Muito Ativo(a)',
-  5: 'Extremamente Ativo(a)'
+  1: 'Sedentário(a)', 2: 'Pouco Ativo(a)', 3: 'Ativo(a)',
+  4: 'Muito Ativo(a)', 5: 'Extremamente Ativo(a)'
 };
 
 const initialState = {
@@ -19,36 +18,36 @@ const initialState = {
 
 function AtividadeFisicaForm() {
   const [formData, setFormData] = useState(initialState);
-  // Estado para guardar e exibir os dados calculados pelo backend
   const [calculatedData, setCalculatedData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(''); // Estado para erros
 
   useEffect(() => {
     const fetchData = async () => {
+      setError(''); // Limpa erros ao carregar
       try {
         const token = localStorage.getItem('token');
         const response = await axios.get('http://localhost:3000/api/nivel-atividade', {
           headers: { 'Authorization': `Bearer ${token}` },
         });
         const dados = response.data;
-        // Preenche o formulário com os dados brutos
         setFormData({
-          horasSentado: dados.horasSentado || 0,
-          diasAtivModerada: dados.diasAtivModerada || 0,
-          horasAtivModerada: dados.horasAtivModerada || 0,
-          minutosAtivModerada: dados.minutosAtivModerada || 0,
-          diasAtivVigorosa: dados.diasAtivVigorosa || 0,
-          horasAtivVigorosa: dados.horasAtivVigorosa || 0,
-          minutosAtivVigorosa: dados.minutosAtivVigorosa || 0,
+          horasSentado: dados.horasSentado ?? 0,
+          diasAtivModerada: dados.diasAtivModerada ?? 0,
+          horasAtivModerada: dados.horasAtivModerada ?? 0,
+          minutosAtivModerada: dados.minutosAtivModerada ?? 0,
+          diasAtivVigorosa: dados.diasAtivVigorosa ?? 0,
+          horasAtivVigorosa: dados.horasAtivVigorosa ?? 0,
+          minutosAtivVigorosa: dados.minutosAtivVigorosa ?? 0,
         });
-        // Guarda os dados calculados para exibição
         setCalculatedData({
             totalGeralAtividade: dados.totalGeralAtividade,
             classificacaoAtividade: dados.classificacaoAtividade
         });
-      } catch (error) {
-        if (error.response && error.response.status !== 404) {
-          console.error('Erro ao buscar dados de atividade:', error);
+      } catch (err) {
+        if (err.response && err.response.status !== 404) {
+          setError('Erro ao carregar dados de atividade.');
+          console.error('Erro ao buscar dados de atividade:', err);
         }
       } finally {
         setLoading(false);
@@ -59,87 +58,75 @@ function AtividadeFisicaForm() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    // Garante que o valor seja um número, tratando o campo vazio como 0
-    setFormData(prevState => ({ ...prevState, [name]: value === '' ? '' : parseInt(value, 10) }));
+    // Garante que o valor seja numérico ou string vazia, trata NaN
+    const numValue = parseInt(value, 10);
+    setFormData(prevState => ({ ...prevState, [name]: isNaN(numValue) ? '' : numValue }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError(''); // Limpa erros antes de enviar
     try {
       const token = localStorage.getItem('token');
       const response = await axios.post('http://localhost:3000/api/nivel-atividade', formData, {
         headers: { 'Authorization': `Bearer ${token}` },
       });
       const dadosCalculados = response.data.dados;
-       // Atualiza a exibição com os novos dados calculados
       setCalculatedData({
         totalGeralAtividade: dadosCalculados.totalGeralAtividade,
         classificacaoAtividade: dadosCalculados.classificacaoAtividade
       });
       alert(response.data.message);
-    } catch (error) {
-      console.error('Erro ao salvar dados de atividade:', error);
-      alert('Houve um erro ao salvar os dados.');
+    } catch (err) {
+      setError('Houve um erro ao salvar os dados.');
+      console.error('Erro ao salvar dados de atividade:', err);
     }
   };
 
   if (loading) {
-    return <p>Carregando dados de atividade física...</p>;
+     return <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}><CircularProgress /></Box>;
   }
 
   return (
-    <div style={{ marginTop: '40px', borderTop: '1px solid white', paddingTop: '20px', textAlign: 'left', maxWidth: '500px', margin: 'auto' }}>
-      <h3>Nível de Atividade Física Atual</h3>
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label>Quantidade de horas que você passa sentado por dia:</label>
-          <input type="number" name="horasSentado" value={formData.horasSentado} onChange={handleChange} />
-        </div>
-        
-        <h4>Atividade Moderada (caminhada rápida, etc.)</h4>
-        <div>
-          <label>Dias por semana:</label>
-          <input type="number" name="diasAtivModerada" value={formData.diasAtivModerada} onChange={handleChange} />
-        </div>
-        <div>
-          <label>Horas por dia:</label>
-          <input type="number" name="horasAtivModerada" value={formData.horasAtivModerada} onChange={handleChange} />
-        </div>
-        <div>
-          <label>Minutos por dia:</label>
-          <input type="number" name="minutosAtivModerada" value={formData.minutosAtivModerada} onChange={handleChange} />
-        </div>
+    <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }}>
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
-        <h4>Atividade Vigorosa (corrida, etc.)</h4>
-        <div>
-          <label>Dias por semana:</label>
-          <input type="number" name="diasAtivVigorosa" value={formData.diasAtivVigorosa} onChange={handleChange} />
-        </div>
-        <div>
-          <label>Horas por dia:</label>
-          <input type="number" name="horasAtivVigorosa" value={formData.horasAtivVigorosa} onChange={handleChange} />
-        </div>
-        <div>
-          <label>Minutos por dia:</label>
-          <input type="number" name="minutosAtivVigorosa" value={formData.minutosAtivVigorosa} onChange={handleChange} />
-        </div>
-        
-        <button type="submit" style={{marginTop: '20px'}}>Salvar e Calcular Nível de Atividade</button>
-      </form>
+      <TextField
+          label="Horas sentado por dia" type="number" name="horasSentado"
+          value={formData.horasSentado} onChange={handleChange} variant="outlined" fullWidth
+      />
+      
+      <Typography variant="h6" sx={{ mt: 2 }}>Atividade Moderada (caminhada rápida, etc.)</Typography>
+      <Box sx={{ display: 'flex', gap: 2 }}> {/* Usando Box para alinhar lado a lado */}
+          <TextField label="Dias/semana" type="number" name="diasAtivModerada" value={formData.diasAtivModerada} onChange={handleChange} variant="outlined" />
+          <TextField label="Horas/dia" type="number" name="horasAtivModerada" value={formData.horasAtivModerada} onChange={handleChange} variant="outlined" />
+          <TextField label="Minutos/dia" type="number" name="minutosAtivModerada" value={formData.minutosAtivModerada} onChange={handleChange} variant="outlined" />
+      </Box>
+
+      <Typography variant="h6" sx={{ mt: 2 }}>Atividade Vigorosa (corrida, etc.)</Typography>
+      <Box sx={{ display: 'flex', gap: 2 }}>
+          <TextField label="Dias/semana" type="number" name="diasAtivVigorosa" value={formData.diasAtivVigorosa} onChange={handleChange} variant="outlined" />
+          <TextField label="Horas/dia" type="number" name="horasAtivVigorosa" value={formData.horasAtivVigorosa} onChange={handleChange} variant="outlined" />
+          <TextField label="Minutos/dia" type="number" name="minutosAtivVigorosa" value={formData.minutosAtivVigorosa} onChange={handleChange} variant="outlined" />
+      </Box>
+      
+      <Button type="submit" variant="contained" size="large" sx={{ mt: 3 }}>
+        Salvar e Calcular Nível de Atividade
+      </Button>
 
       {/* Exibição dos resultados calculados */}
       {calculatedData && (
-        <div style={{marginTop: '20px', padding: '10px', border: '1px solid green'}}>
-            <h4>Resultado da Avaliação:</h4>
-            <p>
-                <strong>Sua Classificação:</strong> {CLASSIFICACAO_TEXTO[calculatedData.classificacaoAtividade] || 'N/A'}
-            </p>
-            <p style={{fontSize: '0.8em'}}>
+        <Box sx={{mt: 3, p: 2, border: '1px solid', borderColor: 'success.main', borderRadius: 1}}>
+            <Typography variant="h6">Resultado da Avaliação:</Typography>
+            <Typography variant="body1" sx={{ fontWeight: 'bold' }}>
+                {CLASSIFICACAO_TEXTO[calculatedData.classificacaoAtividade] || 'N/A'}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
                 (Pontuação Total: {calculatedData.totalGeralAtividade ? calculatedData.totalGeralAtividade.toFixed(2) : 'N/A'})
-            </p>
-        </div>
+            </Typography>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }
 

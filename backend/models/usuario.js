@@ -39,8 +39,8 @@ const Usuario = sequelize.define('Usuario', { // <-- MUDOU DE Cliente PARA Usuar
   sexo: {
     type: DataTypes.STRING, // 'masculino' ou 'feminino'
     allowNull: true
-  }
-  // -----------------------------
+  },
+
 }, {
   tableName: 'usuarios' // <-- Força o nome da tabela a ser 'usuarios'
 });
